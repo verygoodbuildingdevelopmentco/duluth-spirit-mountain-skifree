@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spirit Mountain SkiFree — Duluth, MN</title>
+  <style>
+    /* =========================================================================
+       RETRO ARCADE & SPIRIT MOUNTAIN (DULUTH, MN) STYLING
+       ========================================================================= */
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1320;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      color: #ffffff;
+    }
+
+    #game-wrapper {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* TOP TELEMETRY & CONTROLS BAR */
+    #top-hud {
+      background: #070b14;
+      border-bottom: 3px solid #1e293b;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: clamp(9px, 1.3vw, 13px);
+      letter-spacing: 0.5px;
+    }
+
+    .stat-item span.label {
+      color: #fbbf24;
+    }
+
+    .stat-item span.val {
+      color: #ffffff;
+    }
+
+    .stat-item.speed span.val {
+      color: #38bdf8;
+    }
+
+    .stat-item.best span.val {
+      color: #4ade80;
+    }
+
+    .hud-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .retro-btn {
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: clamp(8px, 1.1vw, 11px);
+      padding: 7px 11px;
+      border: 2px solid #000000;
+      border-radius: 6px;
+      color: #ffffff;
+      cursor: pointer;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #000;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .retro-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #000;
+    }
+
+    .btn-pause { background: linear-gradient(180deg, #dc2626, #991b1b); }
+    .btn-restart { background: linear-gradient(180deg, #4f46e5, #3730a3); }
+    .btn-controls { background: linear-gradient(180deg, #0284c7, #075985); }
+    .btn-zoom { background: linear-gradient(180deg, #0d9488, #115e59); }
+    .btn-sound { background: linear-gradient(180deg, #16a34a, #166534); }
+    .btn-sound.muted { background: linear-gradient(180deg, #475569, #334155); }
+
+    /* MAIN SNOW CANVAS AREA */
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #f4f8fc;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* BOTTOM MARQUEE BANNER */
+    #bottom-banner {
+      background: #070b14;
+      border-top: 3px solid #1e293b;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: clamp(9px, 1.3vw, 13px);
+      color: #f8fafc;
+      letter-spacing: 1px;
+      z-index: 20;
+    }
+
+    .bear-alert-text {
+      color: #ef4444 !important;
+      animation: pulseAlert 0.45s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0.65; transform: scale(1.01); }
+    }
+
+    /* MODAL OVERLAYS (START / CONTROLS / GAME OVER) */
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.78);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .retro-card {
+      background: #0f172a;
+      border: 4px solid #38bdf8;
+      border-radius: 12px;
+      max-width: 600px;
+      width: 100%;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #0284c7;
+    }
+
+    .retro-card h1 {
+      font-size: clamp(15px, 2.5vw, 22px);
+      color: #fbbf24;
+      text-shadow: 3px 3px 0 #000;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .retro-card .subtitle {
+      font-size: clamp(9px, 1.3vw, 11px);
+      color: #7dd3fc;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .controls-grid {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 18px;
+      text-align: left;
+      font-size: clamp(9px, 1.2vw, 11px);
+      line-height: 1.9;
+      color: #e2e8f0;
+    }
+
+    .controls-grid strong {
+      color: #fbbf24;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-size: 9px;
+      color: #cbd5e1;
+    }
+
+    .legend-pill {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 6px 9px;
+      border-radius: 6px;
+    }
+
+    .play-cta {
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: clamp(11px, 1.7vw, 15px);
+      padding: 14px 24px;
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      color: #ffffff;
+      border: 3px solid #000;
+      border-radius: 8px;
+      cursor: pointer;
+      text-shadow: 2px 2px 0 #000;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 5px 0 #000;
+    }
+
+    .play-cta:hover {
+      filter: brightness(1.12);
+    }
+
+    .play-cta:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #000;
+    }
+
+    /* MOBILE TOUCH CONTROLS */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    @media (pointer: coarse), (max-width: 768px) {
+      #touch-controls {
+        display: flex;
+      }
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(56, 189, 248, 0.55);
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- TOP RETRO HUD -->
+    <header id="top-hud">
+      <div class="hud-stats">
+        <div class="stat-item"><span class="label">DISTANCE:</span> <span class="val" id="hud-dist">0m</span></div>
+        <div class="stat-item speed"><span class="label">SPEED:</span> <span class="val" id="hud-speed">0mph</span></div>
+        <div class="stat-item"><span class="label">SCORE:</span> <span class="val" id="hud-score">0</span></div>
+        <div class="stat-item best"><span class="label">BEST:</span> <span class="val" id="hud-best">0m</span></div>
+      </div>
+      <div class="hud-buttons">
+        <button id="btn-pause" class="retro-btn btn-pause">PAUSE</button>
+        <button id="btn-restart" class="retro-btn btn-restart">RESTART</button>
+        <button id="btn-zoom" class="retro-btn btn-zoom">ZOOM: WIDE</button>
+        <button id="btn-controls" class="retro-btn btn-controls">CONTROLS</button>
+        <button id="btn-sound" class="retro-btn btn-sound">SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- MAIN PLAYABLE SKI SLOPE CANVAS -->
+    <main id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- MOBILE / TOUCH CONTROLS -->
+      <div id="touch-controls">
+        <div class="touch-pad">
+          <button class="touch-btn" id="touch-left">◀</button>
+          <button class="touch-btn" id="touch-right">▶</button>
+        </div>
+        <div class="touch-pad">
+          <button class="touch-btn" id="touch-jump">JUMP</button>
+          <button class="touch-btn" id="touch-boost">F</button>
+        </div>
+      </div>
+
+      <!-- START / TITLE OVERLAY -->
+      <div id="start-overlay" class="overlay-backdrop">
+        <div class="retro-card">
+          <h1>SPIRIT MOUNTAIN SKIFREE</h1>
+          <div class="subtitle">DULUTH, MINNESOTA EDITION • INSPIRED BY CLASSIC SKIFREE</div>
+          <div class="controls-grid">
+            <div><strong>LEFT / RIGHT ARROWS (or A/D):</strong> Carve &amp; steer down the hill</div>
+            <div><strong>UP ARROW (or W):</strong> Stop / Traverse sideways</div>
+            <div><strong>DOWN ARROW (or S):</strong> Tuck for downhill speed</div>
+            <div><strong>SPACEBAR:</strong> Hop / Hit rainbow jump ramps for tricks (+250)</div>
+            <div><strong>HOLD [F] KEY:</strong> Fast Boost (Required to outrun the Black Bear!)</div>
+            <div><strong>[Z] KEY:</strong> Toggle Wide Panoramic / Classic Zoom</div>
+            <div><strong>MOUSE / TOUCH:</strong> Move cursor or tap on-screen buttons to steer</div>
+          </div>
+          <div class="legend-row">
+            <div class="legend-pill">🌲 North Shore Pines &amp; Birches</div>
+            <div class="legend-pill">🌉 Aerial Lift Bridge</div>
+            <div class="legend-pill">🚢 William A. Irvin Ore Boat</div>
+            <div class="legend-pill">✨ Bentleyville Light Arches</div>
+            <div class="legend-pill">🦌 Moose &amp; Snowmobiles</div>
+            <div class="legend-pill">🥫 Fitger's Cans (+150 Bonus)</div>
+            <div class="legend-pill" style="border-color:#ef4444;color:#fca5a5;">🐻 2000m: DULUTH BLACK BEAR!</div>
+          </div>
+          <button id="btn-start-game" class="play-cta">DROP IN AT SPIRIT MTN</button>
+        </div>
+      </div>
+
+      <!-- CONTROLS / PAUSE OVERLAY -->
+      <div id="controls-overlay" class="overlay-backdrop hidden">
+        <div class="retro-card">
+          <h1 id="modal-title">GAME PAUSED</h1>
+          <div class="subtitle">SPIRIT MOUNTAIN SKI PATROL — TRAIL GUIDE</div>
+          <div class="controls-grid">
+            <div><strong>STEER:</strong> Left / Right Arrows, A / D, or Mouse/Touch</div>
+            <div><strong>STOP:</strong> Up Arrow / W (Carve perpendicular)</div>
+            <div><strong>JUMP / TRICK:</strong> Spacebar (Tap mid-air for 360° flips!)</div>
+            <div><strong>TURBO BOOST:</strong> Hold [F] key to escape the Duluth Black Bear</div>
+            <div><strong>CAMERA ZOOM:</strong> Click ZOOM button or press [Z]</div>
+            <div><strong>BONUS POINTS:</strong> Ski through Bentleyville Arches (+300) or grab Fitger's Cans (+150)!</div>
+          </div>
+          <button id="btn-resume-game" class="play-cta">RESUME SKIING</button>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="gameover-overlay" class="overlay-backdrop hidden">
+        <div class="retro-card" style="border-color: #ef4444;">
+          <h1 style="color: #ef4444;">CHOMPED BY THE DULUTH BLACK BEAR!</h1>
+          <div class="subtitle" id="gameover-reason">The North Shore Black Bear caught up to you on Spirit Mountain!</div>
+          <div class="controls-grid" style="text-align: center;">
+            <div style="margin-bottom: 8px;"><strong>DISTANCE TRAVELED:</strong> <span id="final-dist">0m</span></div>
+            <div style="margin-bottom: 8px;"><strong>FINAL SCORE:</strong> <span id="final-score">0</span></div>
+            <div><strong>PERSONAL BEST:</strong> <span id="final-best">0m</span></div>
+          </div>
+          <button id="btn-play-again" class="play-cta">SKI AGAIN</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM RETRO TICKER -->
+    <footer id="bottom-banner">
+      <span id="ticker-text">A SPIRIT MOUNTAIN ADVENTURE - AVOID THE DULUTH BLACK BEAR!</span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * SPIRIT MOUNTAIN SKIFREE (DULUTH, MN)
+     * High-DPI Crisp Pixel-Art Rendering & Panoramic Ski Slope Engine
+     * =========================================================================
+     */
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. RETRO WEB AUDIO SYNTHESIZER (Zero external audio files)
+      // -----------------------------------------------------------------------
+      const SoundFX = (() => {
+        let ctx = null;
+        let enabled = true;
+
+        function ensureCtx() {
+          if (!ctx && enabled) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume();
+          }
+        }
+
+        function playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+          if (!enabled) return;
+          try {
+            ensureCtx();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+          } catch (e) { /* Ignore audio errors if blocked */ }
+        }
+
+        return {
+          toggle() {
+            enabled = !enabled;
+            return enabled;
+          },
+          isEnabled() { return enabled; },
+          jump() { playTone(260, 'square', 0.18, 0.1, 620); },
+          trick() {
+            playTone(523.25, 'square', 0.09, 0.09);
+            setTimeout(() => playTone(659.25, 'square', 0.09, 0.09), 70);
+            setTimeout(() => playTone(783.99, 'square', 0.14, 0.1), 140);
+          },
+          bonus() {
+            playTone(587.33, 'triangle', 0.1, 0.13);
+            setTimeout(() => playTone(880, 'triangle', 0.18, 0.14), 80);
+          },
+          crash() {
+            playTone(150, 'sawtooth', 0.28, 0.16, 45);
+          },
+          bearRoar() {
+            playTone(110, 'sawtooth', 0.45, 0.2, 52);
+            setTimeout(() => playTone(95, 'square', 0.35, 0.16, 42), 180);
+          },
+          bearEat() {
+            playTone(130, 'sawtooth', 0.16, 0.22, 55);
+            setTimeout(() => playTone(105, 'sawtooth', 0.22, 0.22, 40), 170);
+            setTimeout(() => playTone(90, 'sawtooth', 0.35, 0.24, 32), 360);
+          }
+        };
+      })();
+
+      // -----------------------------------------------------------------------
+      // 2. CANVAS & HIGH-DPI CAMERA ZOOM CONFIGURATION
+      // -----------------------------------------------------------------------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let W = 800;
+      let H = 600;
+      let DPR = 1;
+
+      // Zoom modes: 'WIDE' gives a crisp zoomed-out panoramic slope view; 'NORMAL' is slightly closer
+      let zoomMode = 'WIDE';
+      let PIXEL_SCALE = 1.25;
+
+      function updatePixelScale() {
+        const baseScale = zoomMode === 'WIDE' ? 1.15 : 1.75;
+        const screenFactor = Math.min(1.15, Math.max(0.8, Math.min(W, H) / 760));
+        PIXEL_SCALE = Number((baseScale * screenFactor).toFixed(2));
+      }
+
+      function resizeCanvas() {
+        const container = document.getElementById('canvas-container');
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(320, Math.floor(container.clientWidth));
+        H = Math.max(320, Math.floor(container.clientHeight));
+
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+
+        updatePixelScale();
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // -----------------------------------------------------------------------
+      // 3. CRISP PIXEL-ART SPRITE RENDERERS
+      // -----------------------------------------------------------------------
+      function pxRect(x, y, w, h, color, scale = PIXEL_SCALE) {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          Math.round(x * scale),
+          Math.round(y * scale),
+          Math.max(1, Math.round(w * scale)),
+          Math.max(1, Math.round(h * scale))
+        );
+      }
+
+      function drawOutlinedRect(x, y, w, h, fill, outline = '#0f172a', scale = PIXEL_SCALE) {
+        pxRect(x - 1, y - 1, w + 2, h + 2, outline, scale);
+        pxRect(x, y, w, h, fill, scale);
+      }
+
+      // Draw Skier (Red Duluth winter jacket, blue beanie, skis, scarf, crash/jump poses)
+      function drawSkier(cx, cy, dir, state) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+
+        // Ground shadow
+        if (!state.eaten) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(0, 12 * s, 9 * s, 3.5 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lift sprite vertically when jumping
+        ctx.translate(0, -Math.round(state.jumpZ));
+
+        // Flip pose mid-air
+        if (state.jumpZ > 4 && state.flipAngle !== 0) {
+          ctx.rotate(state.flipAngle);
+        }
+
+        if (state.crashed) {
+          // Crashed in snow
+          pxRect(-10, 4, 20, 5, '#cbd5e1', s);
+          // Crossed skis
+          ctx.save();
+          ctx.rotate(0.45);
+          pxRect(-11, -2, 22, 2, '#0284c7', s);
+          ctx.restore();
+          ctx.save();
+          ctx.rotate(-0.45);
+          pxRect(-11, -2, 22, 2, '#0284c7', s);
+          ctx.restore();
+          // Jacket & beanie in snow
+          drawOutlinedRect(-5, -2, 10, 7, '#dc2626', '#0f172a', s);
+          drawOutlinedRect(4, 0, 5, 5, '#2563eb', '#0f172a', s);
+          pxRect(5, -2, 3, 2, '#ef4444', s);
+          ctx.restore();
+          return;
+        }
+
+        // Skis based on angle (-2 left stop, -1 left, 0 straight, 1 right, 2 right stop)
+        const angleMap = { '-2': 0.95, '-1': 0.42, '0': 0, '1': -0.42, '2': -0.95 };
+        const skiAngle = angleMap[String(dir)] || 0;
+
+        ctx.save();
+        ctx.rotate(skiAngle);
+        // Left & Right Blue Skis with dark outline
+        drawOutlinedRect(-4, -3, 2, 17, '#0284c7', '#0f172a', s);
+        drawOutlinedRect(2, -3, 2, 17, '#0284c7', '#0f172a', s);
+        // Ski tips
+        pxRect(-4, 13, 2, 2, '#38bdf8', s);
+        pxRect(2, 13, 2, 2, '#38bdf8', s);
+        ctx.restore();
+
+        // Dark snow pants / legs
+        drawOutlinedRect(-4, 2, 3, 6, '#1e293b', '#0f172a', s);
+        drawOutlinedRect(1, 2, 3, 6, '#1e293b', '#0f172a', s);
+
+        // Red Winter Parka
+        drawOutlinedRect(-5, -6, 10, 9, '#dc2626', '#0f172a', s);
+        pxRect(-1, -5, 2, 7, '#991b1b', s); // zipper
+
+        // Flowing Red/Gold Scarf
+        const scarfSway = Math.sin(Date.now() * 0.015) * 2;
+        drawOutlinedRect(-8 - dir, -7 + scarfSway * 0.3, 5, 3, '#ef4444', '#0f172a', s);
+        pxRect(-9 - dir, -6 + scarfSway * 0.4, 2, 2, '#fbbf24', s);
+
+        // Face & Blue/Red Winter Beanie
+        drawOutlinedRect(-4, -12, 8, 6, '#fed7aa', '#0f172a', s);
+        // Goggles
+        pxRect(-3, -10, 6, 2, '#0f172a', s);
+        pxRect(-2, -10, 2, 1, '#38bdf8', s);
+        pxRect(1, -10, 2, 1, '#38bdf8', s);
+        // Knit Beanie + Pom-pom
+        drawOutlinedRect(-4, -15, 8, 4, '#2563eb', '#0f172a', s);
+        pxRect(-4, -12, 8, 1, '#dc2626', s);
+        drawOutlinedRect(-2, -18, 4, 3, '#ef4444', '#0f172a', s);
+
+        // Ski Poles
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = Math.max(1.5, s * 0.8);
+        ctx.beginPath();
+        ctx.moveTo(-6 * s, -2 * s);
+        ctx.lineTo((-11 - dir * 2) * s, 7 * s);
+        ctx.moveTo(6 * s, -2 * s);
+        ctx.lineTo((11 - dir * 2) * s, 7 * s);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Draw North Shore Snow-Covered Pine Tree
+      function drawPineTree(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        // Shadow
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(2 * s, 4 * s, 11 * s, 4 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Trunk
+        drawOutlinedRect(-2, -4, 4, 7, '#78350f', '#0f172a', s);
+        // 3 Tiers of Pine Needles + Snow Caps
+        drawOutlinedRect(-11, -12, 22, 8, '#15803d', '#0f172a', s);
+        pxRect(-9, -12, 6, 2, '#f8fafc', s);
+        pxRect(2, -12, 7, 2, '#f8fafc', s);
+
+        drawOutlinedRect(-8, -20, 16, 8, '#16a34a', '#0f172a', s);
+        pxRect(-6, -20, 5, 2, '#f8fafc', s);
+        pxRect(1, -20, 5, 2, '#f8fafc', s);
+
+        drawOutlinedRect(-5, -28, 10, 8, '#22c55e', '#0f172a', s);
+        pxRect(-3, -28, 6, 3, '#f8fafc', s);
+        drawOutlinedRect(-2, -32, 4, 4, '#f8fafc', '#0f172a', s);
+        ctx.restore();
+      }
+
+      // Draw Minnesota Paper Birch Trees (Bare winter branches)
+      function drawBirchTree(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        // White bark trunk with black horizontal dashes
+        drawOutlinedRect(-2, -30, 4, 32, '#f8fafc', '#0f172a', s);
+        pxRect(-2, -24, 2, 1, '#0f172a', s);
+        pxRect(0, -17, 2, 1, '#0f172a', s);
+        pxRect(-2, -10, 3, 1, '#0f172a', s);
+        pxRect(0, -4, 2, 1, '#0f172a', s);
+        // Winter branches
+        drawOutlinedRect(-8, -26, 6, 2, '#cbd5e1', '#0f172a', s);
+        drawOutlinedRect(2, -22, 7, 2, '#cbd5e1', '#0f172a', s);
+        drawOutlinedRect(-6, -34, 2, 6, '#cbd5e1', '#0f172a', s);
+        drawOutlinedRect(4, -32, 2, 6, '#cbd5e1', '#0f172a', s);
+        ctx.restore();
+      }
+
+      // Draw Duluth Wooden Trail Signs ("SPIRIT PARK", "CANDYLAND", "SMORGASBORD", "ORE BOATS")
+      function drawTrailSign(cx, cy, label) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        // Wooden post
+        drawOutlinedRect(-2, -16, 4, 18, '#78350f', '#0f172a', s);
+        // Sign board
+        const w = Math.max(38, label.length * 4 + 8);
+        drawOutlinedRect(-w / 2, -26, w, 12, '#b45309', '#0f172a', s);
+        pxRect(-w / 2 + 1, -25, w - 2, 2, '#d97706', s);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${Math.max(6, Math.round(4.6 * s))}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, -20 * s);
+        ctx.restore();
+      }
+
+      // Draw Duluth's Iconic Aerial Lift Bridge over icy Lake Superior canal
+      function drawAerialLiftBridge(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+
+        // Icy blue canal water patch under bridge
+        ctx.fillStyle = '#7dd3fc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(1.5, s);
+        ctx.beginPath();
+        ctx.ellipse(0, 4 * s, 38 * s, 13 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Left & Right Steel Towers
+        drawOutlinedRect(-30, -34, 7, 36, '#94a3b8', '#0f172a', s);
+        drawOutlinedRect(23, -34, 7, 36, '#94a3b8', '#0f172a', s);
+        // Cross bracing details
+        for (let y = -30; y < 0; y += 7) {
+          pxRect(-29, y, 5, 2, '#475569', s);
+          pxRect(24, y, 5, 2, '#475569', s);
+        }
+        // Top Overhead Truss Span
+        drawOutlinedRect(-32, -40, 64, 6, '#cbd5e1', '#0f172a', s);
+        pxRect(-30, -38, 60, 2, '#64748b', s);
+        // Raised Lift Deck
+        drawOutlinedRect(-23, -15, 46, 5, '#64748b', '#0f172a', s);
+        pxRect(-22, -14, 44, 2, '#e2e8f0', s);
+        ctx.restore();
+      }
+
+      // Draw the S.S. William A. Irvin Ore Boat in icy slip
+      function drawOreBoat(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+
+        // Icy harbor water
+        ctx.fillStyle = '#60a5fa';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(1.5, s);
+        ctx.beginPath();
+        ctx.ellipse(0, 4 * s, 40 * s, 14 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ore Boat Red-Brown Hull
+        drawOutlinedRect(-32, -8, 64, 12, '#7f1d1d', '#0f172a', s);
+        pxRect(-30, -2, 60, 2, '#f8fafc', s); // White waterline stripe
+        // Deck & Ore Hatches
+        drawOutlinedRect(-28, -12, 56, 4, '#9a3412', '#0f172a', s);
+        for (let hx = -14; hx <= 12; hx += 7) {
+          pxRect(hx, -11, 5, 2, '#451a03', s);
+        }
+        // Forward White Pilothouse
+        drawOutlinedRect(-27, -20, 10, 8, '#f8fafc', '#0f172a', s);
+        pxRect(-26, -18, 8, 2, '#0284c7', s);
+        // Rear Smokestack
+        drawOutlinedRect(20, -18, 8, 6, '#f8fafc', '#0f172a', s);
+        drawOutlinedRect(22, -23, 4, 5, '#1e293b', '#0f172a', s);
+        pxRect(22, -21, 4, 1, '#dc2626', s);
+
+        // "IRVIN" Hull Text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(5, Math.round(4 * s))}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('IRVIN', 0, 3 * s);
+        ctx.restore();
+      }
+
+      // Draw Bentleyville "Tour of Lights" Rainbow Holiday Arch (Bonus gate!)
+      function drawBentleyvilleArch(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        const colors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#ec4899'];
+        const blink = Math.floor(Date.now() / 180);
+
+        // Arch Pillars
+        drawOutlinedRect(-26, -24, 6, 26, '#14532d', '#0f172a', s);
+        drawOutlinedRect(20, -24, 6, 26, '#14532d', '#0f172a', s);
+
+        // Curved Green Garland Arch
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 8 * s;
+        ctx.beginPath();
+        ctx.arc(0, -12 * s, 23 * s, Math.PI, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 5 * s;
+        ctx.beginPath();
+        ctx.arc(0, -12 * s, 23 * s, Math.PI, 0);
+        ctx.stroke();
+
+        // Twinkling Holiday Bulbs along the arch
+        for (let i = 0; i <= 10; i++) {
+          const ang = Math.PI + (Math.PI * i) / 10;
+          const bx = Math.cos(ang) * 23;
+          const by = -12 + Math.sin(ang) * 23;
+          const col = colors[(i + blink) % colors.length];
+          pxRect(bx - 1.5, by - 1.5, 3, 3, col, s);
+        }
+
+        // Banner Plaque
+        drawOutlinedRect(-24, -39, 48, 8, '#1e3a8a', '#0f172a', s);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(5, Math.round(3.6 * s))}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('BENTLEYVILLE', 0, -34 * s);
+        ctx.restore();
+      }
+
+      // Draw North Shore Moose
+      function drawMoose(cx, cy, frame) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        const step = Math.sin(frame * 0.15) * 2;
+        // Legs
+        drawOutlinedRect(-8, -2, 3, 9 + step, '#451a03', '#0f172a', s);
+        drawOutlinedRect(-2, -2, 3, 9 - step, '#451a03', '#0f172a', s);
+        drawOutlinedRect(5, -2, 3, 9 + step, '#451a03', '#0f172a', s);
+        // Body & Hump
+        drawOutlinedRect(-10, -13, 20, 11, '#78350f', '#0f172a', s);
+        drawOutlinedRect(-11, -15, 9, 4, '#92400e', '#0f172a', s);
+        // Head & Snout
+        drawOutlinedRect(-17, -14, 7, 7, '#78350f', '#0f172a', s);
+        pxRect(-15, -13, 2, 2, '#0f172a', s); // eye
+        // Broad Antlers
+        drawOutlinedRect(-15, -21, 9, 5, '#fef3c7', '#0f172a', s);
+        pxRect(-16, -23, 2, 3, '#fef3c7', s);
+        pxRect(-11, -23, 2, 3, '#fef3c7', s);
+        ctx.restore();
+      }
+
+      // Draw Yellow/Black Northwoods Snowmobile
+      function drawSnowmobile(cx, cy, dir) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        if (dir < 0) ctx.scale(-1, 1);
+        const s = PIXEL_SCALE;
+
+        // Track & Front Ski
+        drawOutlinedRect(-12, 1, 16, 4, '#1e293b', '#0f172a', s);
+        drawOutlinedRect(6, 3, 10, 2, '#0f172a', '#0f172a', s);
+        // Yellow Cowling
+        drawOutlinedRect(-10, -6, 22, 7, '#eab308', '#0f172a', s);
+        pxRect(-8, -4, 16, 2, '#0f172a', s);
+        // Windshield
+        drawOutlinedRect(3, -11, 4, 5, '#38bdf8', '#0f172a', s);
+        // Rider in Blue Parka & Helmet
+        drawOutlinedRect(-5, -13, 7, 7, '#2563eb', '#0f172a', s);
+        drawOutlinedRect(-4, -18, 6, 5, '#0f172a', '#0f172a', s);
+        pxRect(-1, -17, 3, 2, '#38bdf8', s);
+        ctx.restore();
+      }
+
+      // Draw Fitger's Duluth Can (+150 Bonus Pickup!)
+      function drawFitgersCan(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        const bob = Math.sin(Date.now() * 0.008) * 1.5;
+        ctx.translate(0, bob);
+
+        drawOutlinedRect(-4, -10, 8, 12, '#e2e8f0', '#0f172a', s);
+        pxRect(-4, -8, 8, 7, '#dc2626', s); // Classic red label
+        pxRect(-3, -6, 6, 3, '#fbbf24', s); // Gold crest
+        ctx.restore();
+      }
+
+      // Draw Rainbow Ski Jump Ramp
+      function drawJumpRamp(cx, cy) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        const stripes = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6'];
+        drawOutlinedRect(-14, -4, 28, 7, '#ffffff', '#0f172a', s);
+        for (let i = 0; i < stripes.length; i++) {
+          pxRect(-13 + i * 5.2, -3, 5, 5, stripes[i], s);
+        }
+        ctx.restore();
+      }
+
+      // Draw Spirit Mountain Express Chairlift Towers & Cables along the left ridge
+      function drawChairliftSystem(scrollOffset) {
+        const s = PIXEL_SCALE;
+        const topX = Math.max(48, W * 0.12);
+        const botX = Math.max(24, W * 0.04);
+
+        // Two steel cables angled down the left ridge
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = Math.max(1.5, s * 0.85);
+        ctx.beginPath();
+        ctx.moveTo(topX, 0);
+        ctx.lineTo(botX, H);
+        ctx.moveTo(topX + 26 * s, 0);
+        ctx.lineTo(botX + 26 * s, H);
+        ctx.stroke();
+
+        // Pylons & Chairs repeating vertically
+        const spacing = Math.max(150, Math.round(115 * s));
+        const offset = ((scrollOffset % spacing) + spacing) % spacing;
+
+        for (let y = offset - spacing; y < H + spacing; y += spacing) {
+          const t = y / H;
+          const x = topX + (botX - topX) * t;
+
+          // Steel Pylon
+          ctx.save();
+          ctx.translate(Math.round(x + 13 * s), Math.round(y));
+          drawOutlinedRect(-2, -32, 4, 34, '#64748b', '#0f172a', s);
+          drawOutlinedRect(-15, -32, 30, 3, '#94a3b8', '#0f172a', s);
+          ctx.restore();
+
+          // Left Chairlift Carrier
+          drawChairCarrier(x, y + spacing * 0.35, true);
+          // Right Chairlift Carrier
+          drawChairCarrier(x + 26 * s, y + spacing * 0.72, false);
+        }
+      }
+
+      function drawChairCarrier(cx, cy, hasPassenger) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        // Hanger rod
+        pxRect(-1, -10, 2, 10, '#1e293b', s);
+        // Bench frame
+        drawOutlinedRect(-6, 0, 12, 7, '#475569', '#0f172a', s);
+        if (hasPassenger) {
+          drawOutlinedRect(-3, -4, 6, 6, '#ea580c', '#0f172a', s);
+          drawOutlinedRect(-2, -8, 4, 4, '#2563eb', '#0f172a', s);
+        }
+        ctx.restore();
+      }
+
+      // Draw Grand Avenue Chalet at Top of Spirit Mountain (Start Area)
+      function drawGrandAvenueChalet(cx, cy) {
+        if (cy < -120 || cy > H + 120) return;
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+
+        // Log Cabin Body
+        drawOutlinedRect(-34, -24, 68, 26, '#78350f', '#0f172a', s);
+        for (let ly = -20; ly < 0; ly += 4) {
+          pxRect(-33, ly, 66, 1, '#451a03', s);
+        }
+        // Windows with warm lodge glow
+        for (let wx = -26; wx <= 18; wx += 14) {
+          drawOutlinedRect(wx, -14, 8, 7, '#fef08a', '#0f172a', s);
+        }
+        // Steep Snow-Covered Roof
+        drawOutlinedRect(-38, -36, 76, 12, '#f8fafc', '#0f172a', s);
+        drawOutlinedRect(-30, -43, 60, 7, '#e2e8f0', '#0f172a', s);
+        // Chimney
+        drawOutlinedRect(18, -50, 7, 10, '#64748b', '#0f172a', s);
+
+        // Chalet Signboard
+        drawOutlinedRect(-28, -23, 56, 7, '#fef3c7', '#0f172a', s);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${Math.max(5, Math.round(3.3 * s))}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('GRAND AVENUE CHALET', 0, -18 * s);
+        ctx.restore();
+      }
+
+      // Draw Waving Spectators
+      function drawSpectator(cx, cy, color = '#dc2626') {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE;
+        const wave = Math.sin(Date.now() * 0.01 + cx) * 2;
+        drawOutlinedRect(-3, -2, 6, 5, '#1e293b', '#0f172a', s);
+        drawOutlinedRect(-4, -9, 8, 7, color, '#0f172a', s);
+        drawOutlinedRect(-3, -14, 6, 5, '#fed7aa', '#0f172a', s);
+        drawOutlinedRect(-3, -17, 6, 3, '#2563eb', '#0f172a', s);
+        // Waving arm
+        drawOutlinedRect(4, -12 + wave * 0.5, 3, 5, color, '#0f172a', s);
+        ctx.restore();
+      }
+
+      // Draw the Ferocious Duluth Black Bear!
+      function drawBlackBear(cx, cy, animFrame, eating) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        const s = PIXEL_SCALE * 1.15;
+
+        // Shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, 12 * s, 22 * s, 7 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (eating) {
+          // Bear standing upright celebrating & munching!
+          const chomp = Math.floor(animFrame / 8) % 2;
+          // Hind legs
+          drawOutlinedRect(-12, 2, 7, 12, '#111827', '#000000', s);
+          drawOutlinedRect(5, 2, 7, 12, '#111827', '#000000', s);
+          // Massive furry torso
+          drawOutlinedRect(-15, -22, 30, 25, '#111827', '#000000', s);
+          pxRect(-11, -18, 22, 16, '#1f2937', s);
+          // Raised front paws
+          drawOutlinedRect(-22, -26 + chomp * 3, 8, 9, '#111827', '#000000', s);
+          drawOutlinedRect(14, -26 - chomp * 3, 8, 9, '#111827', '#000000', s);
+          // Bear Head & Ears
+          drawOutlinedRect(-11, -36, 22, 15, '#111827', '#000000', s);
+          drawOutlinedRect(-12, -40, 5, 5, '#111827', '#000000', s);
+          drawOutlinedRect(7, -40, 5, 5, '#111827', '#000000', s);
+          // Glowing red eyes
+          pxRect(-6, -32, 3, 2, '#ef4444', s);
+          pxRect(3, -32, 3, 2, '#ef4444', s);
+          // Snout & chomping jaws
+          drawOutlinedRect(-6, -29, 12, 7 + chomp * 2, '#92400e', '#000000', s);
+          pxRect(-4, -26, 8, 3 + chomp * 2, '#dc2626', s);
+          pxRect(-3, -26, 2, 2, '#ffffff', s);
+          pxRect(2, -26, 2, 2, '#ffffff', s);
+          ctx.restore();
+          return;
+        }
+
+        // Galloping Black Bear Pursuit Pose
+        const gallop = Math.sin(animFrame * 0.35) * 4;
+        // Back & Front Paws
+        drawOutlinedRect(-18, 2 + gallop, 8, 9, '#090d16', '#000000', s);
+        drawOutlinedRect(-6, 4 - gallop, 8, 9, '#111827', '#000000', s);
+        drawOutlinedRect(8, 3 + gallop, 8, 9, '#090d16', '#000000', s);
+        drawOutlinedRect(16, 1 - gallop, 8, 9, '#111827', '#000000', s);
+        // Claws
+        pxRect(17, 9 - gallop, 6, 2, '#e2e8f0', s);
+
+        // Muscular Black Bear Body & Shoulder Hump
+        drawOutlinedRect(-20, -14, 38, 18, '#111827', '#000000', s);
+        drawOutlinedRect(-4, -18, 18, 6, '#1f2937', '#000000', s);
+
+        // Fierce Head, Ears, Red Eyes & Open Roaring Mouth
+        drawOutlinedRect(12, -16, 15, 14, '#111827', '#000000', s);
+        drawOutlinedRect(12, -20, 4, 4, '#111827', '#000000', s);
+        drawOutlinedRect(21, -20, 4, 4, '#111827', '#000000', s);
+        pxRect(20, -13, 3, 2, '#ef4444', s); // Glowing red eye
+        // Snout & Fangs
+        drawOutlinedRect(24, -12, 7, 8, '#78350f', '#000000', s);
+        pxRect(25, -8, 6, 4, '#dc2626', s); // Open mouth
+        pxRect(26, -8, 2, 2, '#ffffff', s); // Fang
+        pxRect(29, -8, 2, 2, '#ffffff', s); // Fang
+
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. GAME STATE & OBSTACLE SPAWNER
+      // -----------------------------------------------------------------------
+      const BEST_KEY = 'spirit_mtn_skifree_best_v1';
+      let bestDist = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+
+      const state = {
+        running: false,
+        paused: false,
+        gameOver: false,
+        distance: 0,
+        score: 0,
+        scrollY: 0,
+        player: {
+          x: W * 0.5,
+          y: H * 0.30,
+          dir: 0,          // -2, -1, 0, 1, 2
+          speed: 0,
+          jumpZ: 0,
+          jumpVel: 0,
+          flipAngle: 0,
+          flipping: false,
+          crashed: false,
+          crashTimer: 0,
+          invulnTimer: 0,
+          boosting: false,
+          eaten: false
+        },
+        bear: {
+          active: false,
+          x: 0,
+          y: 0,
+          animFrame: 0,
+          eating: false,
+          eatTimer: 0,
+          escaped: false
+        },
+        obstacles: [],
+        skiTracks: [],
+        floatingTexts: [],
+        chaletY: H * 0.24,
+        nextBearDist: 2000,
+        keys: { left: false, right: false, up: false, down: false, boost: false }
+      };
+
+      const TRAIL_SIGNS = ['SPIRIT PARK', 'CANDYLAND', 'SMORGASBORD', 'ORE BOATS', 'SKYLINE PKWY', 'ENGERS TOWER'];
+
+      function addFloatingText(x, y, text, color = '#fbbf24') {
+        state.floatingTexts.push({ x, y, text, color, life: 55 });
+      }
+
+      function spawnRowOfObstacles(spawnY) {
+        const sc = PIXEL_SCALE / 1.65;
+        const marginX = Math.max(70, W * 0.12);
+        // Panoramic zoomed-out view with fewer obstacles and way more jump ramps
+        const baseCount = zoomMode === 'WIDE' ? 1 : 1;
+        const maxCount = zoomMode === 'WIDE' ? 4 : 3;
+        const count = Math.min(maxCount, baseCount + Math.floor(Math.random() * (2 + state.distance / 2800)));
+        for (let i = 0; i < count; i++) {
+          if (Math.random() < 0.30) continue; // Fewer obstructions across the slope
+          const ox = marginX + Math.random() * Math.max(40, W - marginX * 2);
+          // Keep immediate spawn path fair
+          if (Math.abs(ox - state.player.x) < 42 * sc && spawnY < H + 40) continue;
+
+          const r = Math.random();
+          let type = 'pine';
+          let hitW = 14 * sc;
+          let hitH = 10 * sc;
+          let label = '';
+          let vx = 0;
+
+          if (r < 0.25) {
+            type = 'pine';
+            hitW = 14 * sc;
+            hitH = 10 * sc;
+          } else if (r < 0.36) {
+            type = 'birch';
+            hitW = 9 * sc;
+            hitH = 8 * sc;
+          } else if (r < 0.44) {
+            type = 'sign';
+            label = TRAIL_SIGNS[Math.floor(Math.random() * TRAIL_SIGNS.length)];
+            hitW = 24 * sc;
+            hitH = 8 * sc;
+          } else if (r < 0.50) {
+            type = 'bridge';
+            hitW = 42 * sc;
+            hitH = 14 * sc;
+          } else if (r < 0.56) {
+            type = 'oreboat';
+            hitW = 44 * sc;
+            hitH = 14 * sc;
+          } else if (r < 0.63) {
+            type = 'bentleyville';
+            hitW = 36 * sc;
+            hitH = 10 * sc;
+          } else if (r < 0.69) {
+            type = 'moose';
+            hitW = 22 * sc;
+            hitH = 10 * sc;
+            vx = (Math.random() < 0.5 ? -1 : 1) * 0.55;
+          } else if (r < 0.74) {
+            type = 'snowmobile';
+            hitW = 22 * sc;
+            hitH = 10 * sc;
+            vx = (Math.random() < 0.5 ? -1 : 1) * 1.45;
+          } else if (r < 0.81) {
+            type = 'fitgers';
+            hitW = 13 * sc;
+            hitH = 13 * sc;
+          } else {
+            // ~19% spawn chance for rainbow jump ramps!
+            type = 'ramp';
+            hitW = 26 * sc;
+            hitH = 10 * sc;
+          }
+
+          state.obstacles.push({
+            type,
+            x: ox,
+            y: spawnY + (Math.random() - 0.5) * 32,
+            hitW,
+            hitH,
+            label,
+            vx,
+            collected: false,
+            anim: Math.random() * 20
+          });
+        }
+      }
+
+      function resetGame(autoStart = true) {
+        state.running = autoStart;
+        state.paused = false;
+        state.gameOver = false;
+        state.distance = 0;
+        state.score = 0;
+        state.scrollY = 0;
+
+        state.player = {
+          x: W * 0.52,
+          y: H * 0.28,
+          dir: 0,
+          speed: 0,
+          jumpZ: 0,
+          jumpVel: 0,
+          flipAngle: 0,
+          flipping: false,
+          crashed: false,
+          crashTimer: 0,
+          invulnTimer: 0,
+          boosting: false,
+          eaten: false
+        };
+
+        state.bear = {
+          active: false,
+          x: W * 0.5,
+          y: -120,
+          animFrame: 0,
+          eating: false,
+          eatTimer: 0,
+          escaped: false
+        };
+
+        state.obstacles = [];
+        state.skiTracks = [];
+        state.floatingTexts = [];
+        state.chaletY = H * 0.25;
+        // Pre-populate initial Duluth landmarks, trees & jump ramps nicely spaced across the wide slope
+        const sc = PIXEL_SCALE / 1.65;
+        state.obstacles.push(
+          { type: 'sign', x: W * 0.34, y: H * 0.42, hitW: 24 * sc, hitH: 8 * sc, label: 'SPIRIT PARK', vx: 0, collected: false, anim: 0 },
+          { type: 'bridge', x: W * 0.34, y: H * 0.56, hitW: 42 * sc, hitH: 14 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'bentleyville', x: W * 0.68, y: H * 0.45, hitW: 36 * sc, hitH: 10 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'oreboat', x: W * 0.72, y: H * 0.76, hitW: 44 * sc, hitH: 14 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'fitgers', x: W * 0.62, y: H * 0.85, hitW: 13 * sc, hitH: 13 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'ramp', x: W * 0.50, y: H * 0.62, hitW: 26 * sc, hitH: 10 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'ramp', x: W * 0.42, y: H * 0.82, hitW: 26 * sc, hitH: 10 * sc, label: '', vx: 0, collected: false, anim: 0 },
+          { type: 'ramp', x: W * 0.58, y: H * 0.94, hitW: 26 * sc, hitH: 10 * sc, label: '', vx: 0, collected: false, anim: 0 }
+        );
+
+        for (let y = H * 0.55; y < H + 380; y += Math.max(92, 110 * PIXEL_SCALE)) {
+          spawnRowOfObstacles(y);
+        }
+
+        elTicker.textContent = 'A SPIRIT MOUNTAIN ADVENTURE - AVOID THE DULUTH BLACK BEAR!';
+        elTicker.classList.remove('bear-alert-text');
+        updateHUD();
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. MAIN SIMULATION & COLLISION LOOP
+      // -----------------------------------------------------------------------
+      function triggerJump(boostPower = 6.2) {
+        const p = state.player;
+        if (!state.running || state.paused || state.gameOver || p.crashed || p.eaten) return;
+        if (p.jumpZ === 0) {
+          p.jumpVel = boostPower;
+          p.flipping = false;
+          p.flipAngle = 0;
+          SoundFX.jump();
+        } else if (p.jumpZ > 12 && !p.flipping) {
+          p.flipping = true;
+          state.score += 250;
+          addFloatingText(p.x, p.y - 34, 'SPIRIT 360! +250', '#38bdf8');
+          SoundFX.trick();
+        }
+      }
+
+      function update() {
+        if (!state.running || state.paused || state.gameOver) return;
+
+        const p = state.player;
+        const b = state.bear;
+
+        // If Bear is currently eating the skier
+        if (b.eating) {
+          b.animFrame++;
+          b.eatTimer--;
+          if (b.eatTimer <= 0) {
+            endGame('You were devoured by the Duluth Black Bear at ' + Math.floor(state.distance) + 'm!');
+          }
+          return;
+        }
+
+        // Steering direction updates
+        if (!p.crashed) {
+          if (state.keys.up) {
+            p.dir = p.dir < 0 ? -2 : 2;
+          } else if (state.keys.left && !state.keys.right) {
+            p.dir = Math.max(-2, p.dir - 1);
+            state.keys.left = false; // Step-wise carving like classic SkiFree
+          } else if (state.keys.right && !state.keys.left) {
+            p.dir = Math.min(2, p.dir + 1);
+            state.keys.right = false;
+          }
+        }
+
+        p.boosting = state.keys.boost && !p.crashed;
+
+        // Speed calculations based on carving angle (relaxed, controllable downhill pace)
+        let targetDownSpeed = 0;
+        let horizVel = 0;
+
+        if (p.invulnTimer > 0) {
+          p.invulnTimer--;
+        }
+
+        if (p.crashed) {
+          p.crashTimer--;
+          targetDownSpeed = 0;
+          if (p.crashTimer <= 0) {
+            p.crashed = false;
+            p.dir = 0;
+            p.speed = 3.2; // Immediately get moving downhill again
+            p.invulnTimer = 75; // ~1.25s grace period so you never get stuck on the same obstacle!
+            addFloatingText(p.x, p.y - 24, 'BACK UP!', '#38bdf8');
+          }
+        } else {
+          const angleSpeedMap = {
+            '-2': { down: 2.3, vx: -4.2 },
+            '-1': { down: 4.1, vx: -2.5 },
+            '0':  { down: 5.5, vx: 0 },
+            '1':  { down: 4.1, vx: 2.5 },
+            '2':  { down: 2.3, vx: 4.2 }
+          };
+          const cfg = angleSpeedMap[String(p.dir)];
+          targetDownSpeed = cfg.down;
+          horizVel = cfg.vx;
+
+          if (state.keys.down) targetDownSpeed += 1.2;
+          if (p.boosting) {
+            targetDownSpeed *= 1.48;
+            horizVel *= 1.25;
+          }
+        }
+
+        p.speed += (targetDownSpeed - p.speed) * 0.14;
+
+        // Jump physics
+        if (p.jumpZ > 0 || p.jumpVel > 0) {
+          p.jumpZ += p.jumpVel;
+          p.jumpVel -= 0.34;
+          if (p.flipping) {
+            p.flipAngle += 0.28;
+          }
+          if (p.jumpZ <= 0) {
+            p.jumpZ = 0;
+            p.jumpVel = 0;
+            p.flipping = false;
+            p.flipAngle = 0;
+          }
+        }
+
+        // Move skier horizontally & keep within Spirit Mountain bounds
+        const leftBound = Math.max(68, W * 0.11);
+        const rightBound = W - 26;
+        p.x = Math.max(leftBound, Math.min(rightBound, p.x + horizVel));
+
+        // Advance slope scroll & distance
+        state.scrollY += p.speed;
+        state.chaletY -= p.speed;
+        state.distance += p.speed * 0.26;
+        state.score += p.speed * 0.14;
+
+        // Record crisp twin ski tracks when on snow
+        if (p.jumpZ === 0 && !p.crashed && p.speed > 0.6) {
+          state.skiTracks.push({ x: p.x, y: p.y + 8 * (PIXEL_SCALE / 1.65), dir: p.dir });
+        }
+
+        for (let i = state.skiTracks.length - 1; i >= 0; i--) {
+          state.skiTracks[i].y -= p.speed;
+          if (state.skiTracks[i].y < -30) {
+            state.skiTracks.splice(i, 1);
+          }
+        }
+
+        // Move Obstacles Upward (Relative to downhill skiing)
+        let highestObstacleY = 0;
+        for (let i = state.obstacles.length - 1; i >= 0; i--) {
+          const ob = state.obstacles[i];
+          ob.y -= p.speed;
+          ob.x += ob.vx;
+          ob.anim += 1;
+
+          // Bounce roaming moose & snowmobiles within mountain bounds
+          if (ob.vx !== 0 && (ob.x < leftBound + 20 || ob.x > rightBound - 20)) {
+            ob.vx *= -1;
+          }
+
+          if (ob.y > highestObstacleY) highestObstacleY = ob.y;
+
+          // Collision Check (Only if not jumping high over obstacle)
+          const dx = Math.abs(p.x - ob.x);
+          const dy = Math.abs(p.y - ob.y);
+
+          if (!ob.collected && dx < ob.hitW && dy < ob.hitH) {
+            if (ob.type === 'ramp') {
+              if (p.jumpZ < 6) {
+                triggerJump(8.8);
+                state.score += 100;
+                addFloatingText(p.x, p.y - 26, 'BIG AIR! +100', '#22c55e');
+              }
+            } else if (ob.type === 'fitgers') {
+              ob.collected = true;
+              state.score += 150;
+              SoundFX.bonus();
+              addFloatingText(ob.x, ob.y - 18, "FITGER'S! +150", '#fbbf24');
+            } else if (ob.type === 'bentleyville') {
+              // Skiing cleanly through the center of Bentleyville Arch awards bonus!
+              if (dx < 14 * (PIXEL_SCALE / 1.65)) {
+                ob.collected = true;
+                state.score += 300;
+                SoundFX.bonus();
+                addFloatingText(ob.x, ob.y - 24, 'BENTLEYVILLE BONUS! +300', '#ec4899');
+              } else if (p.jumpZ < 14 && !p.crashed && p.invulnTimer <= 0) {
+                crashSkier();
+              }
+            } else {
+              // Solid obstacle: Pine, Birch, Sign, Bridge, Ore Boat, Moose, Snowmobile
+              if (p.jumpZ < 14 && !p.crashed && p.invulnTimer <= 0) {
+                crashSkier();
+              }
+            }
+          }
+
+          if (ob.y < -120) {
+            state.obstacles.splice(i, 1);
+          }
+        }
+
+        // Spawn New Rows at Bottom of Screen (wider vertical spacing for fewer obstructions)
+        const nextRowGap = Math.max(84, Math.round(105 * PIXEL_SCALE));
+        if (highestObstacleY < H + nextRowGap) {
+          spawnRowOfObstacles(H + nextRowGap + 40);
+        }
+
+        // ---------------------------------------------------------------------
+        // THE DULUTH BLACK BEAR (Wakes at 2,000m, can be escaped past 3,500m!)
+        // ---------------------------------------------------------------------
+        if (!b.active && !b.escaped && state.distance >= state.nextBearDist) {
+          b.active = true;
+          b.x = p.x + (Math.random() < 0.5 ? -150 : 150);
+          b.y = -75;
+          b.animFrame = 0;
+          SoundFX.bearRoar();
+          elTicker.textContent = 'WARNING: THE DULUTH BLACK BEAR IS ON YOUR TAIL! HOLD [F] TO BOOST!';
+          elTicker.classList.add('bear-alert-text');
+          addFloatingText(p.x, p.y - 36, 'BEAR ALERT! HOLD [F]!', '#ef4444');
+        }
+
+        if (b.active && !b.eating) {
+          b.animFrame++;
+          const dxBear = p.x - b.x;
+          const dyBear = p.y - b.y;
+          const distBear = Math.hypot(dxBear, dyBear) || 1;
+
+          // Bear moves faster than normal skiing, slightly slower than [F] turbo boost
+          const bearSpeed = p.crashed ? 6.2 : 6.7;
+          b.x += (dxBear / distBear) * bearSpeed;
+          b.y += (dyBear / distBear) * bearSpeed - p.speed * 0.62;
+
+          // Escaped if skier boosts past 3,500m!
+          if (state.distance >= state.nextBearDist + 1500 && b.y < -140) {
+            b.active = false;
+            b.escaped = true;
+            state.nextBearDist += 3000;
+            b.escaped = false;
+            state.score += 1000;
+            SoundFX.bonus();
+            elTicker.textContent = 'YOU OUTRAN THE BLACK BEAR! +1000 ESCAPE BONUS!';
+            elTicker.classList.remove('bear-alert-text');
+            addFloatingText(p.x, p.y - 30, 'ESCAPED BEAR! +1000', '#4ade80');
+          }
+
+          // Bear catches the skier!
+          if (distBear < 22 * (PIXEL_SCALE / 1.4)) {
+            b.eating = true;
+            b.eatTimer = 95;
+            b.x = p.x;
+            b.y = p.y;
+            p.eaten = true;
+            SoundFX.bearEat();
+            elTicker.textContent = 'CHOMP!! THE DULUTH BLACK BEAR GOT YOU!';
+          }
+        }
+
+        // Update floating pop-up texts
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          state.floatingTexts[i].y -= 0.9;
+          state.floatingTexts[i].life--;
+          if (state.floatingTexts[i].life <= 0) {
+            state.floatingTexts.splice(i, 1);
+          }
+        }
+
+        updateHUD();
+      }
+
+      function crashSkier() {
+        const p = state.player;
+        p.crashed = true;
+        p.crashTimer = 36; // Quick ~0.6s wipeout before automatically standing back up
+        p.speed = 0;
+        p.jumpZ = 0;
+        p.jumpVel = 0;
+        SoundFX.crash();
+        addFloatingText(p.x, p.y - 18, 'WIPEOUT!', '#ef4444');
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. MAIN RENDER PIPELINE
+      // -----------------------------------------------------------------------
+      function render() {
+        // Crisp Spirit Mountain snowfield background
+        ctx.fillStyle = '#f4f8fc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle snow contour sparkles & drifts
+        const driftStep = 140;
+        const driftOffset = ((state.scrollY % driftStep) + driftStep) % driftStep;
+        ctx.fillStyle = '#e2e8f0';
+        for (let y = driftOffset - driftStep; y < H + driftStep; y += driftStep) {
+          for (let x = 90; x < W - 40; x += 190) {
+            const waveX = x + Math.sin((y - driftOffset) * 0.02 + x) * 28;
+            ctx.fillRect(Math.round(waveX), Math.round(y), 14, 3);
+            ctx.fillRect(Math.round(waveX + 55), Math.round(y + 62), 10, 2);
+          }
+        }
+
+        // Draw twin carved ski tracks in the snow
+        ctx.fillStyle = '#cbd5e1';
+        const trackGap = 3.2 * PIXEL_SCALE;
+        for (let i = 0; i < state.skiTracks.length; i++) {
+          const t = state.skiTracks[i];
+          ctx.fillRect(Math.round(t.x - trackGap), Math.round(t.y), 2, 4);
+          ctx.fillRect(Math.round(t.x + trackGap), Math.round(t.y), 2, 4);
+        }
+
+        // Draw Grand Avenue Chalet & cheering spectators near the summit
+        drawGrandAvenueChalet(W * 0.23, state.chaletY);
+        if (state.chaletY > -80 && state.chaletY < H + 80) {
+          drawSpectator(W * 0.34, state.chaletY + 14, '#dc2626');
+          drawSpectator(W * 0.37, state.chaletY + 16, '#2563eb');
+          drawSpectator(W * 0.72, state.chaletY + 26, '#16a34a');
+          drawSpectator(W * 0.75, state.chaletY + 24, '#eab308');
+        }
+
+        // Depth-sort obstacles, skier, and Black Bear by Y coordinate
+        const renderList = [];
+
+        for (let i = 0; i < state.obstacles.length; i++) {
+          const ob = state.obstacles[i];
+          if (ob.collected && ob.type === 'fitgers') continue;
+          renderList.push({ kind: 'obstacle', y: ob.y, data: ob });
+        }
+
+        if (!state.player.eaten) {
+          renderList.push({ kind: 'player', y: state.player.y });
+        }
+
+        if (state.bear.active || state.bear.eating) {
+          renderList.push({ kind: 'bear', y: state.bear.y });
+        }
+
+        renderList.sort((a, b) => a.y - b.y);
+
+        for (let i = 0; i < renderList.length; i++) {
+          const item = renderList[i];
+          if (item.kind === 'obstacle') {
+            const ob = item.data;
+            switch (ob.type) {
+              case 'pine': drawPineTree(ob.x, ob.y); break;
+              case 'birch': drawBirchTree(ob.x, ob.y); break;
+              case 'sign': drawTrailSign(ob.x, ob.y, ob.label); break;
+              case 'bridge': drawAerialLiftBridge(ob.x, ob.y); break;
+              case 'oreboat': drawOreBoat(ob.x, ob.y); break;
+              case 'bentleyville': drawBentleyvilleArch(ob.x, ob.y); break;
+              case 'moose': drawMoose(ob.x, ob.y, ob.anim); break;
+              case 'snowmobile': drawSnowmobile(ob.x, ob.y, ob.vx); break;
+              case 'fitgers': drawFitgersCan(ob.x, ob.y); break;
+              case 'ramp': drawJumpRamp(ob.x, ob.y); break;
+            }
+          } else if (item.kind === 'player') {
+            // Blink gently during brief post-wipeout recovery invulnerability
+            const blinkSkip = state.player.invulnTimer > 0 && Math.floor(state.player.invulnTimer / 5) % 2 === 1;
+            if (!blinkSkip) {
+              drawSkier(state.player.x, state.player.y, state.player.dir, state.player);
+            }
+          } else if (item.kind === 'bear') {
+            drawBlackBear(state.bear.x, state.bear.y, state.bear.animFrame, state.bear.eating);
+          }
+        }
+
+        // Draw Spirit Mountain Express chairlift system along the left ridge
+        drawChairliftSystem(-state.scrollY * 0.55);
+
+        // Draw floating arcade score & alert texts
+        ctx.font = `bold ${Math.max(9, Math.round(7.5 * PIXEL_SCALE))}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        for (let i = 0; i < state.floatingTexts.length; i++) {
+          const ft = state.floatingTexts[i];
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(ft.text, Math.round(ft.x + 1.5), Math.round(ft.y + 1.5));
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+        }
+
+        // Turbo Boost Wind Lines when holding [F]
+        if (state.player.boosting && state.running && !state.paused) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const lx = ((i * 173 + Date.now() * 0.3) % (W - 80)) + 60;
+            const ly = ((i * 97 + Date.now() * 0.9) % H);
+            ctx.moveTo(lx, ly);
+            ctx.lineTo(lx, ly + 28);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. HUD, UI CONTROLS & INPUT HANDLERS
+      // -----------------------------------------------------------------------
+      const elDist = document.getElementById('hud-dist');
+      const elSpeed = document.getElementById('hud-speed');
+      const elScore = document.getElementById('hud-score');
+      const elBest = document.getElementById('hud-best');
+      const elTicker = document.getElementById('ticker-text');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const controlsOverlay = document.getElementById('controls-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const btnPause = document.getElementById('btn-pause');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnZoom = document.getElementById('btn-zoom');
+      const btnControls = document.getElementById('btn-controls');
+      const btnSound = document.getElementById('btn-sound');
+
+      elBest.textContent = bestDist + 'm';
+
+      function updateHUD() {
+        const distM = Math.floor(state.distance);
+        const mph = Math.round(state.player.speed * 5.2);
+        elDist.textContent = distM + 'm';
+        elSpeed.textContent = mph + 'mph';
+        elScore.textContent = Math.floor(state.score);
+        if (distM > bestDist) {
+          bestDist = distM;
+          elBest.textContent = bestDist + 'm';
+        }
+      }
+
+      function endGame(reason) {
+        state.gameOver = true;
+        state.running = false;
+        const finalM = Math.floor(state.distance);
+        if (finalM >= bestDist) {
+          bestDist = finalM;
+          localStorage.setItem(BEST_KEY, String(bestDist));
+        }
+        document.getElementById('gameover-reason').textContent = reason;
+        document.getElementById('final-dist').textContent = finalM + 'm';
+        document.getElementById('final-score').textContent = Math.floor(state.score);
+        document.getElementById('final-best').textContent = bestDist + 'm';
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function togglePause() {
+        if (!state.running || state.gameOver) return;
+        state.paused = !state.paused;
+        btnPause.textContent = state.paused ? 'RESUME' : 'PAUSE';
+        document.getElementById('modal-title').textContent = 'GAME PAUSED';
+        if (state.paused) {
+          controlsOverlay.classList.remove('hidden');
+        } else {
+          controlsOverlay.classList.add('hidden');
+        }
+      }
+
+      function toggleZoom() {
+        zoomMode = zoomMode === 'WIDE' ? 'NORMAL' : 'WIDE';
+        btnZoom.textContent = 'ZOOM: ' + zoomMode;
+        updatePixelScale();
+      }
+
+      // Button Event Listeners
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        startOverlay.classList.add('hidden');
+        resetGame(true);
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        gameoverOverlay.classList.add('hidden');
+        resetGame(true);
+      });
+
+      document.getElementById('btn-resume-game').addEventListener('click', () => {
+        controlsOverlay.classList.add('hidden');
+        if (state.running && state.paused) {
+          state.paused = false;
+          btnPause.textContent = 'PAUSE';
+        }
+      });
+
+      btnPause.addEventListener('click', togglePause);
+
+      btnRestart.addEventListener('click', () => {
+        startOverlay.classList.add('hidden');
+        controlsOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        btnPause.textContent = 'PAUSE';
+        resetGame(true);
+      });
+
+      btnZoom.addEventListener('click', toggleZoom);
+
+      btnControls.addEventListener('click', () => {
+        if (state.running && !state.paused && !state.gameOver) {
+          state.paused = true;
+          btnPause.textContent = 'RESUME';
+        }
+        document.getElementById('modal-title').textContent = 'CONTROLS & TRAIL GUIDE';
+        controlsOverlay.classList.remove('hidden');
+      });
+
+      btnSound.addEventListener('click', () => {
+        const on = SoundFX.toggle();
+        btnSound.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+        btnSound.classList.toggle('muted', !on);
+      });
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) {
+          e.preventDefault();
+        }
+        if (k === 'arrowleft' || k === 'a') state.keys.left = true;
+        if (k === 'arrowright' || k === 'd') state.keys.right = true;
+        if (k === 'arrowup' || k === 'w') state.keys.up = true;
+        if (k === 'arrowdown' || k === 's') {
+          state.keys.down = true;
+          state.player.dir = 0;
+        }
+        if (k === 'f') state.keys.boost = true;
+        if (k === 'z') toggleZoom();
+        if (k === 'p' || k === 'escape') togglePause();
+        if (k === ' ') {
+          if (!startOverlay.classList.contains('hidden')) {
+            startOverlay.classList.add('hidden');
+            resetGame(true);
+          } else {
+            triggerJump();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') state.keys.up = false;
+        if (k === 'arrowdown' || k === 's') state.keys.down = false;
+        if (k === 'f') state.keys.boost = false;
+      });
+
+      // Mouse / Pointer Steering on Canvas (Classic SkiFree mouse control)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.running || state.paused || state.gameOver) return;
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const diff = clickX - state.player.x;
+        if (Math.abs(diff) < 28) {
+          state.player.dir = 0;
+        } else if (diff < -95) {
+          state.player.dir = -2;
+        } else if (diff < 0) {
+          state.player.dir = -1;
+        } else if (diff > 95) {
+          state.player.dir = 2;
+        } else {
+          state.player.dir = 1;
+        }
+      });
+
+      // Touch Buttons
+      function bindTouchHold(id, onStart, onEnd) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          el.classList.add('active');
+          onStart();
+        }, { passive: false });
+        el.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          el.classList.remove('active');
+          if (onEnd) onEnd();
+        }, { passive: false });
+      }
+
+      bindTouchHold('touch-left', () => { state.keys.left = true; });
+      bindTouchHold('touch-right', () => { state.keys.right = true; });
+      bindTouchHold('touch-jump', () => { triggerJump(); });
+      bindTouchHold('touch-boost', () => { state.keys.boost = true; }, () => { state.keys.boost = false; });
+
+      // -----------------------------------------------------------------------
+      // 8. MAIN ANIMATION LOOP
+      // -----------------------------------------------------------------------
+      function gameLoop() {
+        update();
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        resetGame(false);
+        render();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
